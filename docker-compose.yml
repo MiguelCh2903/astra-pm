@@ -1,0 +1,29 @@
+services:
+  api:
+    build: ./astra-server
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: "file:/data/astra.db"
+      API_PORT: "3001"
+    volumes:
+      - ./astra-server/prisma/data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/api/dashboard"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  dashboard:
+    build: ./astra-dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      API_URL: "http://api:3001"
+      NEXT_PUBLIC_API_URL: ""
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
